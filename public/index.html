@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html ng-app="collabNotesApp" ng-controller="NotesController">
+<head>
+  <meta charset="UTF-8">
+  <title>Note Mates</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body ng-class="{'landing-bg': view==='landing', 'app-view': view==='app' && auth.authenticated}">
+
+  <!-- Sticky Glassmorphism Navbar (Landing only) -->
+  <header class="landing-nav" ng-if="view==='landing'">
+    <div class="landing-nav-inner">
+      <div class="nav-left">
+        <div class="brand-logo">
+          <img src="assets/img/logo.png" alt="Collab Notes" />
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#features" ng-click="$event.preventDefault()">Features</a>
+        <a href="#how" ng-click="$event.preventDefault()">How it works</a>
+        <a href="#faq" ng-click="$event.preventDefault()">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn alt" ng-click="goTo('auth')">Login</button>
+        <button class="btn cta" ng-click="goTo('auth')">Get Started</button>
+      </div>
+    </div>
+  </header>
+  <!-- App Navbar -->
+  <header class="app-navbar" ng-if="auth.authenticated && view==='app'">
+    <div class="app-navbar-inner">
+      <div class="navbar-brand" ng-click="showTab('home')">
+        <span class="brand-mark">NM</span>
+        <span class="brand-text">Note Mates</span>
+      </div>
+      <nav class="navbar-tabs">
+        <button class="nav-tab" ng-class="{active: appTab==='home'}" ng-click="showTab('home')">Home</button>
+        <button class="nav-tab" ng-class="{active: appTab==='discussions'}" ng-click="showTab('discussions')">Discussions</button>
+        <button class="nav-tab" ng-class="{active: appTab==='top'}" ng-click="showTab('top')">Top Reviewed</button>
+        <button class="nav-tab nav-tab-admin" ng-if="isAdmin()" ng-class="{active: appTab==='admin'}" ng-click="showTab('admin')">Admin</button>
+      </nav>
+      <div class="navbar-user">
+        <div class="user-menu" ng-class="{open: userMenuOpen}">
+          <button class="user-chip" ng-click="toggleUserMenu()">
+            <span class="avatar">{{ (auth.user.name || 'U')[0] | uppercase }}</span>
+            <span class="user-name">{{auth.user.name}}</span>
+            <span class="role-badge" ng-if="isAdmin()">Admin</span>
+            <span class="chevron">▾</span>
+          </button>
+          <div class="dropdown" ng-if="userMenuOpen">
+            <div class="dropdown-item muted">{{auth.user.email}}</div>
+            <button class="dropdown-item danger" ng-click="logout()">Logout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Landing Hero -->
+  <section class="hero enhanced-hero glass-section" ng-if="view==='landing'">
+    <div class="hero-content">
+      <h2>Indus University student presents</h2>
+      <h1 class="app-title">Note Mates</h1>
+      <p class="subtitle">Share, discover, and upvote the best study notes. Fast, simple, and secure.</p>
+      <div class="cta-row">
+        <button class="btn cta" ng-click="goTo('auth')">Get Started</button>
+        <button class="btn alt" ng-click="goTo('auth')">Login to Continue</button>
+      </div>
+    </div>
+
+    <div class="features" id="features">
+      <div class="feature">
+        <h3>Upload PDFs</h3>
+        <p>Share your class notes as clean, readable PDFs with your peers.</p>
+      </div>
+      <div class="feature">
+        <h3>Discover & Vote</h3>
+        <p>Find high-quality notes easily. Upvote the resources that help you.</p>
+      </div>
+      <div class="feature">
+        <h3>Secure Access</h3>
+        <p>Access is protected with secure login so your content stays safe.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section class="section about glass-section" ng-if="view==='landing'">
+    <h2>About the Project</h2>
+    <div class="card glass-card">
+      <p>
+        Built by an Indus University student, this platform makes it effortless to share and discover study notes.
+        Whether you are preparing for exams or collaborating on assignments, the app brings everything into one simple, secure space.
+      </p>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="section how glass-section" ng-if="view==='landing'" id="how">
+    <h2>How It Works</h2>
+    <div class="steps">
+      <div class="step glass-card"><span class="badge">1</span><h4>Create an account or login</h4><p>Secure access keeps your content protected.</p></div>
+      <div class="step glass-card"><span class="badge">2</span><h4>Upload your notes (PDF)</h4><p>Upload clean PDFs for the best reading experience.</p></div>
+      <div class="step glass-card"><span class="badge">3</span><h4>Discover & upvote</h4><p>Find the best notes quickly using the voting system.</p></div>
+    </div>
+  </section>
+
+  <!-- Extended Features Grid -->
+  <section class="section features-extended glass-section" ng-if="view==='landing'">
+    <h2>Why you'll love it</h2>
+    <div class="grid">
+      <div class="card glass-card"><h4>Fast uploads</h4><p>Drag-and-drop like experience with instant feedback.</p></div>
+      <div class="card glass-card"><h4>Clean previews</h4><p>View PDFs directly without leaving the app.</p></div>
+      <div class="card glass-card"><h4>Community votes</h4><p>Quality surfaces to the top with simple upvotes.</p></div>
+      <div class="card glass-card"><h4>Mobile friendly</h4><p>Designed to look great on phones, tablets, and desktops.</p></div>
+      <div class="card glass-card"><h4>Privacy first</h4><p>Your data stays protected with session-based access.</p></div>
+      <div class="card glass-card"><h4>Made for students</h4><p>Focused features that students actually use.</p></div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section testimonials glass-section" ng-if="view==='landing'">
+    <h2>What students say</h2>
+    <div class="grid">
+      <div class="quote glass-card">“Found exactly what I needed before exams.” — CSE Student</div>
+      <div class="quote glass-card">“Uploading and sharing is super easy.” — CE Student</div>
+      <div class="quote glass-card">“The voting makes the best notes obvious.” — IT Student</div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section faq glass-section" ng-if="view==='landing'" id="faq">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item"><h4>Is it free?</h4><p>Yes, the app is free for students to use.</p></div>
+      <div class="faq-item"><h4>What file types are supported?</h4><p>PDF files are supported for clean and consistent viewing.</p></div>
+      <div class="faq-item"><h4>Do I need an account to browse?</h4><p>Login is required to browse and upload notes.</p></div>
+    </div>
+    <div style="margin-top: 12px;">
+      <button class="btn cta" ng-click="goTo('auth')">Get Started</button>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer" ng-if="view==='landing'">
+    <div class="footer-inner">
+      <div>© {{(new Date()).getFullYear()}} Collaborative Notes Sharing • Indus University</div>
+      <div><a href="#" ng-click="goTo('auth')">Login</a> · <a href="#" ng-click="goTo('auth')">Get Started</a></div>
+    </div>
+  </footer>
+
+  <!-- Login Section -->
+  <div class="auth-card" ng-if="view==='auth' && !auth.authenticated">
+    <h3>Login</h3>
+    <input type="email" ng-model="auth.email" placeholder="Email">
+    <input type="password" ng-model="auth.password" placeholder="Password">
+    <button class="btn cta" ng-click="login()">Sign In</button>
+    <p class="auth-hint">You should be Indus University student to get access to the app</p>
+    <p class="auth-hint">Kindly login with your Indus University email </p>
+    <p class="auth-hint">(for ex. mayankraval.23.cse@iite.indusuni.ac.in)</p>
+  </div>
+
+  <main class="app-main" ng-if="auth.authenticated && view==='app'">
+
+  <!-- Home: Semester panels with subjects -->
+  <section class="browse-section" ng-if="view==='app' && auth.authenticated && appTab==='home'">
+    <div class="browse-toolbar" ng-if="browseLevel !== 'semesters'">
+      <button class="btn alt back-btn" ng-click="browseBack()">← Back</button>
+      <div class="breadcrumb">{{ breadcrumb() }}</div>
+    </div>
+
+    <div class="semester-board" ng-if="browseLevel === 'semesters'">
+      <div class="home-intro">
+        <h2 class="home-title">Study Materials</h2>
+        <p class="home-subtitle">Select a semester to browse subjects, notes, PYQs, PPTs and more.</p>
+      </div>
+      <div class="semester-board-grid">
+        <article class="semester-panel semester-panel-clickable" ng-repeat="s in semesters" ng-class="'sem-theme-' + ((s - 1) % 4)" ng-click="openSemester(s)">
+          <header class="semester-panel-header">
+            <div class="semester-panel-title">
+              <span class="sem-label">Semester</span>
+              <span class="sem-number">{{s}}</span>
+            </div>
+            <span class="sem-count" ng-if="subjectsBySemester(s).length">{{subjectsBySemester(s).length}} subject{{subjectsBySemester(s).length !== 1 ? 's' : ''}}</span>
+          </header>
+          <div class="semester-preview-blur">
+            <div class="blur-chips">
+              <div class="blur-chip" ng-repeat="chip in sectionPreviewsForSemester(s)">
+                <span class="blur-chip-sub" ng-if="chip.sub">{{chip.sub}}</span>
+                <span class="blur-chip-label">{{chip.label}}</span>
+              </div>
+            </div>
+            <div class="blur-frost"></div>
+          </div>
+          <footer class="semester-panel-footer">
+            <span>Enter semester</span>
+            <span class="arrow">→</span>
+          </footer>
+        </article>
+      </div>
+    </div>
+
+    <div class="semester-detail" ng-if="browseLevel === 'subjects'">
+      <div class="detail-header">
+        <h2 class="section-title">Semester {{selectedSemester}} · Subjects</h2>
+        <button type="button" class="icon-btn add-btn" ng-if="isAdmin()" ng-click="toggleAddSubject(selectedSemester, $event)" title="Add subject">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="add-subject-inline detail-add" ng-if="isAdmin() && addSubjectSem === selectedSemester">
+        <input type="text" ng-model="subjectForm.name" placeholder="New subject name" ng-keypress="$event.keyCode===13 && createSubjectForSemester(selectedSemester)">
+        <button type="button" class="btn save sm" ng-click="createSubjectForSemester(selectedSemester)">Add</button>
+        <button type="button" class="btn cancel sm" ng-click="cancelAddSubject()">Cancel</button>
+      </div>
+      <ul class="detail-list" ng-if="subjectsBySemester(selectedSemester).length">
+        <li class="detail-row" ng-repeat="sub in subjectsBySemester(selectedSemester)">
+          <button type="button" class="detail-link" ng-click="openSubject(sub)">
+            <span class="subject-dot"></span>
+            <span class="detail-link-text">{{sub.name}}</span>
+            <span class="detail-link-meta">{{sectionCountForSubject(sub.id)}} sections</span>
+          </button>
+          <button type="button" class="icon-btn del-btn" ng-if="isAdmin()" ng-click="deleteSubjectFromHome(sub, $event)" title="Delete subject">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </li>
+      </ul>
+      <p class="empty-state" ng-if="!subjectsBySemester(selectedSemester).length">
+        <span ng-if="!isAdmin()">No subjects in this semester yet.</span>
+        <span ng-if="isAdmin()">No subjects yet — tap <strong>+</strong> to add one.</span>
+      </p>
+    </div>
+
+    <div class="section-grid" ng-if="browseLevel === 'sections'">
+      <div class="detail-header">
+        <h2 class="section-title">SEM {{selectedSemester}} · {{selectedSubject.name}} · Sections</h2>
+        <button type="button" class="icon-btn add-btn" ng-if="isAdmin()" ng-click="toggleAddSection($event)" title="Add section">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="add-subject-inline detail-add" ng-if="isAdmin() && showAddSection">
+        <input type="text" ng-model="sectionForm.name" placeholder="e.g. PYQs, PPTs, Assignments" ng-keypress="$event.keyCode===13 && createSectionForSubject()">
+        <button type="button" class="btn save sm" ng-click="createSectionForSubject()">Add</button>
+        <button type="button" class="btn cancel sm" ng-click="cancelAddSection()">Cancel</button>
+      </div>
+      <div class="section-cards" ng-if="sections.length">
+        <div class="section-card-item" ng-repeat="sec in sections">
+          <button type="button" class="browse-card section-card" ng-click="openSection(sec)">
+            <span class="card-value">{{sec.name}}</span>
+          </button>
+          <button type="button" class="icon-btn del-btn section-del" ng-if="isAdmin()" ng-click="deleteSectionFromView(sec, $event)" title="Delete section">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="empty-state" ng-if="!sections.length">
+        <span ng-if="!isAdmin()">No sections available yet.</span>
+        <span ng-if="isAdmin()">No sections yet — tap <strong>+</strong> to add Assignments, PPTs, PYQs, etc.</span>
+      </p>
+    </div>
+
+    <div class="materials-panel" ng-if="browseLevel === 'materials'">
+      <h2 class="section-title">{{selectedSection.name}} · Materials</h2>
+      <div class="uploads-grid" ng-if="materials.length">
+        <div class="upload-item" ng-repeat="note in materials">
+          <div class="item-header">
+            <div class="file-icon">📄</div>
+            <div class="meta">
+              <h4 class="file-name" title="{{displayName(note.filename)}}">{{displayName(note.filename)}}</h4>
+              <div class="file-sub">
+                <span class="uploader-chip"><span class="chip-avatar">{{ (note.uploader || 'U')[0] | uppercase }}</span>{{note.uploader}}</span>
+                <div class="sub-file-icon">❤️ {{note.votes || 0}}</div>
+                <div class="sub-file-icon">⬇️ {{note.downloads || 0}}</div>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <div class="icon-row">
+              <span class="icon-action" title="Preview" ng-click="openPreview(note)">👁</span>
+              <span class="icon-action" title="Comments" ng-click="openComments(note)">💬</span>
+              <span class="icon-action" title="Download" ng-click="downloadNote(note)">⬇</span>
+              <span class="icon-action" title="Like" ng-click="voteNote(note)">❤</span>
+            </div>
+            <button class="btn qa-btn" ng-click="openQA(note)">Ask AI · Practice</button>
+          </div>
+        </div>
+      </div>
+      <p class="empty-state" ng-if="!materials.length">No materials uploaded in this section yet.</p>
+    </div>
+  </section>
+
+  <!-- Community Discussions -->
+  <section class="discussions-section" ng-if="view==='app' && auth.authenticated && appTab==='discussions'">
+    <div class="discussions-layout">
+      <aside class="discussion-sidebar">
+        <h2>Discussion Rooms</h2>
+        <div class="discussion-room" ng-repeat="d in discussions" ng-class="{active: activeDiscussion.id===d.id}" ng-click="selectDiscussion(d)">
+          <div class="room-title">{{d.title}}</div>
+          <div class="room-meta" ng-if="d.semester_number">SEM {{d.semester_number}}</div>
+        </div>
+        <p class="empty-state" ng-if="!discussions.length">No discussion rooms yet.</p>
+      </aside>
+      <div class="discussion-chat" ng-if="activeDiscussion">
+        <div class="chat-header">
+          <h3>{{activeDiscussion.title}}</h3>
+          <span class="muted">Word filtering is enabled</span>
+        </div>
+        <div class="chat-messages">
+          <div class="chat-message" ng-repeat="m in discussionMessages">
+            <div class="chat-meta"><strong>{{m.username}}</strong> · {{m.created_at}}</div>
+            <div class="chat-text">{{m.content}}</div>
+          </div>
+        </div>
+        <form class="chat-compose" ng-submit="postDiscussionMessage()">
+          <textarea ng-model="newDiscussionMsg" placeholder="Join the discussion..." rows="2" required></textarea>
+          <button type="submit" class="btn save">Send</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Panel -->
+  <section class="admin-section" ng-if="view==='app' && auth.authenticated && appTab==='admin' && isAdmin()">
+    <div class="admin-hero">
+      <div class="admin-hero-text">
+        <h2 class="admin-title">Admin Dashboard</h2>
+        <p class="admin-subtitle">Manage users, uploads, and community spaces from one place.</p>
+      </div>
+      <div class="admin-stats">
+        <div class="admin-stat-card">
+          <span class="stat-value">{{adminUsers.length}}</span>
+          <span class="stat-label">Total Users</span>
+        </div>
+        <div class="admin-stat-card stat-warn">
+          <span class="stat-value">{{adminBannedCount()}}</span>
+          <span class="stat-label">Banned</span>
+        </div>
+        <div class="admin-stat-card stat-accent">
+          <span class="stat-value">{{allSections.length}}</span>
+          <span class="stat-label">Sections</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-grid">
+      <!-- User Management -->
+      <div class="admin-card admin-card-users">
+        <div class="admin-card-head">
+          <div class="admin-card-icon icon-users">👥</div>
+          <div>
+            <h3>User Management</h3>
+            <p>Ban, unban, or permanently delete student accounts.</p>
+          </div>
+        </div>
+        <input type="text" class="admin-search" ng-model="adminUserSearch" placeholder="Search by name or email...">
+        <div class="admin-user-list">
+          <div class="admin-user-row" ng-repeat="u in adminUsers | filter:adminUserFilter" ng-class="{'is-banned': u.status==='banned', 'is-admin': u.role==='admin'}">
+            <div class="admin-user-info">
+              <div class="admin-user-avatar">{{ (u.name || 'U')[0] | uppercase }}</div>
+              <div class="admin-user-meta">
+                <div class="admin-user-name">{{u.name}}</div>
+                <div class="admin-user-email">{{u.email}}</div>
+              </div>
+            </div>
+            <div class="admin-user-badges">
+              <span class="badge badge-admin" ng-if="u.role==='admin'">Admin</span>
+              <span class="badge badge-active" ng-if="u.status==='active' && u.role!=='admin'">Active</span>
+              <span class="badge badge-banned" ng-if="u.status==='banned'">Banned</span>
+            </div>
+            <div class="admin-user-actions" ng-if="u.role!=='admin' && u.id !== auth.user.id">
+              <button type="button" class="admin-action-btn warn" ng-if="u.status==='active'" ng-click="adminBanUser(u)">Ban</button>
+              <button type="button" class="admin-action-btn success" ng-if="u.status==='banned'" ng-click="adminUnbanUser(u)">Unban</button>
+              <button type="button" class="admin-action-btn danger" ng-click="adminDeleteUser(u)">Delete</button>
+            </div>
+            <span class="admin-user-protected" ng-if="u.role==='admin' || u.id === auth.user.id">Protected</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Material -->
+      <div class="admin-card admin-card-upload">
+        <div class="admin-card-head">
+          <div class="admin-card-icon icon-upload">📤</div>
+          <div>
+            <h3>Upload Material</h3>
+            <p>Publish PDFs to any section.</p>
+          </div>
+        </div>
+        <div class="admin-field">
+          <label>Target section</label>
+          <select ng-model="adminForm.upload_section_id" ng-options="sec.id as ('SEM '+sec.semester_number+' · '+sec.subject_name+' · '+sec.name) for sec in allSections">
+            <option value="">Select section</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label>PDF file</label>
+          <div class="admin-file-drop">
+            <input type="file" file-model="adminForm.upload_file" accept=".pdf">
+          </div>
+        </div>
+        <button type="button" class="admin-primary-btn" ng-click="adminUploadMaterial()">
+          <span>Upload PDF</span>
+        </button>
+      </div>
+
+      <!-- Discussion Rooms -->
+      <div class="admin-card admin-card-discuss">
+        <div class="admin-card-head">
+          <div class="admin-card-icon icon-discuss">💬</div>
+          <div>
+            <h3>Discussion Rooms</h3>
+            <p>Create spaces for student conversations.</p>
+          </div>
+        </div>
+        <div class="admin-field">
+          <label>Room title</label>
+          <input type="text" ng-model="adminForm.discussion_title" placeholder="e.g. SEM 3 CSE Discussion">
+        </div>
+        <div class="admin-field">
+          <label>Semester (optional)</label>
+          <select ng-model="adminForm.discussion_semester">
+            <option value="">All semesters</option>
+            <option ng-repeat="s in semesters" value="{{s}}">SEM {{s}}</option>
+          </select>
+        </div>
+        <button type="button" class="admin-primary-btn accent" ng-click="adminCreateDiscussion()">
+          <span>Create Room</span>
+        </button>
+      </div>
+
+      <!-- Content hint -->
+      <div class="admin-card admin-card-hint">
+        <div class="admin-card-head">
+          <div class="admin-card-icon icon-hint">📚</div>
+          <div>
+            <h3>Content Structure</h3>
+            <p>Subjects &amp; sections are managed from Home.</p>
+          </div>
+        </div>
+        <div class="admin-steps">
+          <div class="admin-step"><span>1</span> Home → pick a semester</div>
+          <div class="admin-step"><span>2</span> Add subjects inside the semester</div>
+          <div class="admin-step"><span>3</span> Open a subject → add sections</div>
+          <div class="admin-step"><span>4</span> Upload PDFs here</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </main>
+
+  <!-- Preview Modal -->
+  <div class="preview-overlay" ng-if="previewNote && view==='app' && auth.authenticated">
+    <div class="preview-window">
+      <button class="close-btn" ng-click="closePreview()">✖</button>
+      <h3>{{ previewNote.uploader }}'s Note</h3>
+      <iframe ng-src="{{ previewUrl }}" width="100%" height="500px"></iframe>
+    </div>
+  </div>
+
+  <!-- Edit Modal - Updated to remove name input field -->
+  <div class="edit-overlay" ng-if="editNote && view==='app' && auth.authenticated">
+    <div class="edit-window">
+      <!-- <button class="close-btn" ng-click="closeEdit()">✖</button> -->
+      <h3>Edit PDF: {{ displayName(editNote.filename) }}</h3>
+      <div class="edit-content">
+        <p class="edit-info">You are editing your uploaded PDF. Select a new PDF file to replace the current one.</p>
+        <div class="file-input-wrapper">
+          <input type="file" id="editFileInput" file-model="editNote.newFile" accept=".pdf" required>
+        </div>
+        <div class="edit-actions">
+          <button class="btn cancel" ng-click="closeEdit()">Cancel</button>
+          <button class="btn save" ng-click="confirmUpdate()">Update PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uploads Page (legacy top materials - hidden, top tab uses top-section) -->
+  <section class="uploads-section hidden" ng-if="false">
+    <div class="notes-toolbar">
+      <input
+        type="text"
+        class="search-input"
+        ng-model="searchQuery"
+        ng-focus="searchActive=true"
+        ng-blur="searchActive=false"
+        placeholder="Search notes..."
+        aria-label="Search notes"
+      >
+    </div>
+    <div class="uploads-grid">
+      <div class="upload-item" ng-repeat="note in notes | filter:notesFilter">
+        <div class="item-header">
+          <div class="file-icon">📄</div>
+          <div class="meta">
+            <h4 class="file-name" title="{{displayName(note.filename)}}">{{displayName(note.filename)}}</h4>
+            <div class="file-sub">
+              <span class="uploader-chip"><span class="chip-avatar">{{ (note.uploader || 'U')[0] | uppercase }}</span>{{note.uploader}}</span>
+        
+              <!-- <span class="dot">•</span> -->
+              <div class="sub-file-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="#ff0000" id="Heart-Fill--Streamline-Phosphor-Fill" height="16" width="16">
+                  <path d="M15.84 5.6215875c0 4.9 -7.2653 8.8662 -7.5747 9.03 -0.16564375 0.08910625 -0.36495625 0.08910625 -0.5306 0 -0.3094 -0.1638 -7.5747 -4.13 -7.5747 -9.03 0.0027 -2.3958 1.94420625 -4.3373 4.34 -4.34 1.4455 0 2.7111 0.6216 3.5 1.6723 0.7889 -1.0507 2.0545 -1.6723 3.5 -1.6723 2.39579375 0.0027 4.3373 1.9442 4.34 4.34Z" stroke-width="0.0625"></path>
+                </svg> 
+                {{note.votes || 0}}
+              </div>
+              <!-- <span class="dot">•</span> -->
+               <div class="sub-file-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="#00ff00" id="Arrow-Circle-Down-Light--Streamline-Phosphor" height="16" width="16">
+                  <path d="M8 0.16C1.9647625 0.15973125 -1.8072 6.69289375 1.2101875 11.91969375c3.01738125 5.22680625 10.561425 5.22714375 13.579275 0.0006125C15.47768125 10.7284 15.84 9.376325 15.84 8 15.83491875 3.67219375 12.32780625 0.16508125 8 0.16Zm0 14.75764375c-5.32520625 0.00024375 -8.6534125 -5.76431875 -5.9910125 -10.3762C4.6713875 -0.0704375 11.32789375 -0.0707375 13.9907 4.54090625c0.60725 1.05168125 0.92694375 2.2446875 0.92694375 3.45909375C14.9134125 11.81875 11.81875 14.91340625 8 14.91764375Zm2.78550625 -6.6286375c0.17983125 0.18005 0.17983125 0.4717375 0 0.65179375l-2.45960625 2.45960625c-0.18005625 0.17983125 -0.47174375 0.17983125 -0.6518 0l-2.45960625 -2.45960625c-0.242025 -0.259725 -0.11213125 -0.68405625 0.2338125 -0.76379375 0.14928125 -0.03440625 0.30590625 0.00755625 0.41798125 0.112l1.6725375 1.6717625V4.9254875c0 -0.3550125 0.3843125 -0.57689375 0.6917625 -0.3993875 0.1426875 0.08238125 0.2305875 0.234625 0.2305875 0.3993875v5.03528125l1.6725375 -1.6717625c0.18005 -0.17983125 0.4717375 -0.17983125 0.65179375 0Z" stroke-width="0.0625"></path>
+                </svg>   {{note.downloads || 0}}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <div>
+          <span class="icon-action" title="Preview" aria-label="Preview" ng-click="openPreview(note)" style="color: #fff; stroke: #fff;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="-0.5 -0.5 16 16" id="Iris-Scan-1--Streamline-Ultimate" height="16" width="16">
+              <path stroke="inherit" stroke-linecap="round" stroke-linejoin="round" d="M2.1875 7.5S4.3125 4.375 7.5 4.375s5.3125 3.125 5.3125 3.125 -2.125 3.125 -5.3125 3.125 -5.3125 -3.125 -5.3125 -3.125Z" stroke-width="1"></path>
+              <path stroke="inherit" stroke-linecap="round" stroke-linejoin="round" d="M7.5 6.25s1.25 0 1.25 1.25c0 0 0 1.25 -1.25 1.25 0 0 -1.25 0 -1.25 -1.25 0 0 0 -1.25 1.25 -1.25Z" stroke-width="1"></path>
+              <path stroke="inherit" stroke-linecap="round" stroke-linejoin="round" d="M0.46875 2.8125V1.40625c0 -0.2486375 0.09877187500000001 -0.48710000000000003 0.2745875 -0.6629125C0.9191499999999999 0.5675218750000001 1.1576125 0.46875 1.40625 0.46875H2.8125" stroke-width="1"></path>
+              <path stroke="inherit" stroke-linecap="round" stroke-linejoin="round" d="M14.53125 2.8125V1.40625c0 -0.2486375 -0.09875 -0.48710000000000003 -0.27456250000000004 -0.6629125C14.080874999999999 0.5675218750000001 13.842375 0.46875 13.59375 0.46875H12.1875" stroke-width="1"></path>
+              <path stroke="inherit" stroke-linecap="round" stroke-linejoin="round" d="M0.46875 12.1875v1.40625c0 0.24862499999999998 0.09877187500000001 0.487125 0.2745875 0.6629375 0.17581249999999998 0.17581249999999998 0.414275 0.27456250000000004 0.6629125 0.27456250000000004H2.8125" stroke-width="1"></path>
+              <path stroke="inherit" stroke-linecap="round" stroke-linejoin="round" d="M14.53125 12.1875v1.40625c0 0.24862499999999998 -0.09875 0.487125 -0.27456250000000004 0.6629375s-0.41431250000000003 0.27456250000000004 -0.6629375 0.27456250000000004H12.1875" stroke-width="1"></path>
+            </svg>
+          </span>
+          <span class="icon-action" title="Comments" aria-label="Comments" ng-click="openComments(note)">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="inherit" id="Chat-Teardrop-Text-Light--Streamline-Phosphor" height="16" width="16">
+              <path d="M11.04 7.04c0 0.26509375 -0.21490625 0.48 -0.48 0.48H5.12c-0.36950625 0 -0.60044375 -0.4 -0.41569375 -0.72 0.08574375 -0.1485125 0.24420625 -0.24 0.41569375 -0.24h5.44c0.26509375 0 0.48 0.21490625 0.48 0.48Zm-0.48 2.08H5.12c-0.36950625 0.00001875 -0.60045 0.400025 -0.41568125 0.72001875 0.08574375 0.1485 0.2442 0.23998125 0.41568125 0.23998125h5.44c0.36950625 0 0.60044375 -0.4 0.41569375 -0.72 -0.08574375 -0.1485125 -0.24420625 -0.24 -0.41569375 -0.24ZM15.84 8c-0.00485 4.3279 -3.5121 7.83515 -7.84 7.84H1.28c-0.61858125 0.000025 -1.12 -0.50141875 -1.12 -1.12V8c0 -6.0352375 6.53333125 -9.80725625 11.76 -6.7896375C14.34570625 2.61084375 15.84 5.1990375 15.84 8Zm-0.96 0c0 -5.296225 -5.73333125 -8.60636875 -10.32 -5.95825625C2.43131875 3.2707375 1.12 5.5420125 1.12 8v6.72c0 0.0883625 0.0716375 0.16 0.16 0.16H8c3.79789375 -0.0044125 6.87559375 -3.08210625 6.88 -6.88Z" stroke-width="0.0625"></path>
+            </svg>
+          </span>
+          <span class="icon-action" title="Download" aria-label="Download" ng-click="downloadNote(note)">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="inherit" id="Arrow-Circle-Down-Light--Streamline-Phosphor" height="16" width="16">
+              <path d="M8 0.16C1.9647625 0.15973125 -1.8072 6.69289375 1.2101875 11.91969375c3.01738125 5.22680625 10.561425 5.22714375 13.579275 0.0006125C15.47768125 10.7284 15.84 9.376325 15.84 8 15.83491875 3.67219375 12.32780625 0.16508125 8 0.16Zm0 14.75764375c-5.32520625 0.00024375 -8.6534125 -5.76431875 -5.9910125 -10.3762C4.6713875 -0.0704375 11.32789375 -0.0707375 13.9907 4.54090625c0.60725 1.05168125 0.92694375 2.2446875 0.92694375 3.45909375C14.9134125 11.81875 11.81875 14.91340625 8 14.91764375Zm2.78550625 -6.6286375c0.17983125 0.18005 0.17983125 0.4717375 0 0.65179375l-2.45960625 2.45960625c-0.18005625 0.17983125 -0.47174375 0.17983125 -0.6518 0l-2.45960625 -2.45960625c-0.242025 -0.259725 -0.11213125 -0.68405625 0.2338125 -0.76379375 0.14928125 -0.03440625 0.30590625 0.00755625 0.41798125 0.112l1.6725375 1.6717625V4.9254875c0 -0.3550125 0.3843125 -0.57689375 0.6917625 -0.3993875 0.1426875 0.08238125 0.2305875 0.234625 0.2305875 0.3993875v5.03528125l1.6725375 -1.6717625c0.18005 -0.17983125 0.4717375 -0.17983125 0.65179375 0Z" stroke-width="0.0625"></path>
+            </svg>
+          </span>
+          <span class="icon-action" title="Like" aria-label="Like" ng-click="voteNote(note)">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="inherit" id="Heart-Light--Streamline-Phosphor" height="16" width="16">
+              <path d="M11.5636375 1.29948125c-1.49673125 0 -2.79816875 0.67495625 -3.5636375 1.80605 -0.76546875 -1.13109375 -2.06690625 -1.80605 -3.5636375 -1.80605C2.07573125 1.30223125 0.16275 3.21521875 0.16 5.57585c0 2.0811625 1.2971625 4.2471375 3.85585625 6.4366375 1.17246875 0.999075 2.4389625 1.88223125 3.78173125 2.6370875 0.12639375 0.06791875 0.27843125 0.06791875 0.404825 0 1.34276875 -0.75485625 2.6092625 -1.6380125 3.78173125 -2.6370875 2.55869375 -2.1895 3.85585625 -4.355475 3.85585625 -6.4366375 -0.00275 -2.36063125 -1.91573125 -4.27361875 -4.2763625 -4.27636875ZM8 13.78005C6.8304125 13.1051 1.015275 9.5471625 1.015275 5.57585c0.0019625 -1.88860625 1.5324875 -3.41913125 3.4210875 -3.42109375 1.4454125 0 2.6591875 0.77188125 3.168075 2.01488125 0.12508125 0.30450625 0.53289375 0.3594125 0.7340625 0.0988375 0.02335 -0.03025 0.04254375 -0.06349375 0.0570625 -0.0988375 0.5088875 -1.243 1.7226625 -2.01488125 3.168075 -2.01488125 1.8886 0.0019625 3.419125 1.5324875 3.4210875 3.42109375 0 3.9713125 -5.8151375 7.52925 -6.984725 8.2042Z" stroke-width="0.0625"></path>
+            </svg>
+          </span>
+          </div>
+          <div>
+            <button class="btn" ng-if="note.uploader === auth.user.name" ng-click="openEdit(note)">Edit📝</button>
+            <button class="btn" ng-click="openQA(note)">Practice Q&A</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Reviewed Page -->
+  <section class="top-section" ng-if="view==='app' && auth.authenticated && appTab==='top'">
+    <div class="top-layout">
+      <aside class="top-sidebar">
+        <div class="top-block">
+          <h2>Top Liked</h2>
+          <div class="top-list">
+            <div class="top-item" ng-repeat="note in topLiked">
+              <div class="top-name" title="{{displayName(note.filename)}}">{{displayName(note.filename)}}</div>
+              <div class="top-meta">
+                <span class="uploader-chip"><span class="chip-avatar">{{ (note.uploader || 'U')[0] | uppercase }}</span>{{note.uploader}}</span>
+                <span class="dot">•</span>
+                👍 {{note.votes || 0}}
+                <span class="dot">•</span>
+                ⬇️ {{note.downloads || 0}}
+              </div>
+              <div class="top-actions">
+                <button class="btn preview" ng-click="openPreview(note)">Preview</button>
+                <button class="btn" ng-click="downloadNote(note)">Download</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="top-block">
+          <h2>Top Downloaded</h2>
+          <div class="top-list">
+            <div class="top-item" ng-repeat="note in topDownloaded">
+              <div class="top-name" title="{{displayName(note.filename)}}">{{displayName(note.filename)}}</div>
+              <div class="top-meta">
+                <span class="uploader-chip"><span class="chip-avatar">{{ (note.uploader || 'U')[0] | uppercase }}</span>{{note.uploader}}</span>
+                <span class="dot">•</span>
+                👍 {{note.votes || 0}}
+                <span class="dot">•</span>
+                ⬇️ {{note.downloads || 0}}
+              </div>
+              <div class="top-actions">
+                <button class="btn preview" ng-click="openPreview(note)">Preview</button>
+                <button class="btn" ng-click="downloadNote(note)">Download</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Q&A Modal -->
+  <div class="preview-overlay" ng-if="qaOpen && view==='app' && auth.authenticated">
+    <div class="preview-window">
+      <button class="close-btn" ng-click="closeQA()">✖</button>
+      <h3>Practice Q&A · {{ displayName(qaNote.filename) }}</h3>
+
+      <div class="qa-controls">
+        <button class="btn" ng-click="loadQuestions(qaNote)">Refresh</button>
+        <button class="btn save" ng-click="generateQuestions(qaNote)">Ask AI · Generate Questions</button>
+      </div>
+
+      <div class="qa-list">
+        <div class="card" ng-repeat="q in questions" ng-class="{'correct-card': q.is_correct === true}">
+          <div class="q-text">{{$index+1}}) {{q.question_text}}</div>
+          <div class="q-answer-input">
+            <input type="text" placeholder="Your answer" ng-model="userAnswers[q.id]">
+            <button class="btn save" ng-click="answerQuestion(q)">Submit Answer</button>
+          </div>
+          <div class="q-feedback" ng-if="q.feedback" ng-class="q.feedbackClass" style="margin-top:6px;">
+            {{q.feedback}}
+          </div>
+          <div class="q-correct" ng-if="q.showAnswer" style="margin-top:6px; color:#ccc;">
+            Correct answer: <span style="color:#fff;">{{q.correct_answer}}</span>
+          </div>
+        </div>
+        <div ng-if="questions.length===0" class="muted">No questions yet. Click Generate Questions to create practice Q&A from this PDF.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comments Bottom Sheet -->
+  <section class="comments-flyout" ng-if="commentsOpen" ng-click="$event.stopPropagation()">
+    <div class="comments-header">
+      <div class="title">Comments · {{displayName(activeNote.filename)}}</div>
+      <button class="btn cancel" ng-click="closeComments()">✕</button>
+    </div>
+    <div class="comments-body">
+      <form class="comment-form" ng-submit="addComment()">
+        <textarea ng-model="newComment.content" placeholder="Write a comment" rows="3" required></textarea>
+        <button type="submit" class="btn save">Post</button>
+      </form>
+      <div class="comment-list">
+        <div class="comment-item" ng-repeat="c in comments">
+          <div class="comment-meta"><span class="comment-user">{{c.username}}</span> · <span class="comment-time">{{c.created_at}}</span></div>
+          <div class="comment-text">{{c.content}}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+  <script src="app.js?v=20260620e"></script>
+</body>
+</html>
